@@ -23,6 +23,21 @@ export const list = query({
   },
 });
 
+export const listAliases = query({
+  args: {},
+  handler: async (ctx) => {
+    const rows = await ctx.db.query("companyAliases").order("desc").take(200);
+    const companies = await ctx.db.query("companies").collect();
+    const names = new Map(companies.map((company) => [company._id, company.name]));
+    return rows.map((row) => ({
+      _id: row._id,
+      alias: row.alias,
+      companyId: row.companyId,
+      companyName: names.get(row.companyId) ?? "Unknown company",
+    }));
+  },
+});
+
 export const bySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => {

@@ -16,7 +16,13 @@ export function ReviewPage() {
   const [token, setToken] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sourceId, setSourceId] = useState("");
+  const [targetId, setTargetId] = useState("");
+  const [aliasCompanyId, setAliasCompanyId] = useState("");
+  const [aliasValue, setAliasValue] = useState("");
 
+  const companies = useQuery(api.companies.list);
+  const aliases = useQuery(api.companies.listAliases);
   const queue = useQuery(
     api.moderation.pending,
     token ? { adminToken: token } : "skip",
@@ -25,6 +31,8 @@ export function ReviewPage() {
   const resolve = useMutation(api.reports.resolve);
   const erase = useMutation(api.stories.erase);
   const reviewReply = useMutation(api.replies.review);
+  const mergeCompanies = useMutation(api.companies.merge);
+  const addAlias = useMutation(api.companies.addAlias);
 
   async function signIn(event: React.FormEvent) {
     event.preventDefault();
@@ -93,6 +101,50 @@ export function ReviewPage() {
     }
   }
 
+  async function handleMerge(event: React.FormEvent) {
+    event.preventDefault();
+    if (!sourceId || !targetId) return;
+    if (!window.confirm("Merge the source company into the target? This cannot be undone.")) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await mergeCompanies({
+        adminToken: token,
+        sourceId: sourceId as Id<"companies">,
+        targetId: targetId as Id<"companies">,
+      });
+      toast.success(`Merged ${result.storiesMoved} stories.`);
+      setSourceId("");
+      setTargetId("");
+    } catch (err) {
+      captureException(err, "company_merge_failed");
+      toast.error(err instanceof Error ? err.message : "Could not merge.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleAddAlias(event: React.FormEvent) {
+    event.preventDefault();
+    if (!aliasCompanyId || !aliasValue.trim()) return;
+    setBusy(true);
+    try {
+      await addAlias({
+        adminToken: token,
+        companyId: aliasCompanyId as Id<"companies">,
+        alias: aliasValue.trim(),
+      });
+      toast.success("Alias added.");
+      setAliasValue("");
+    } catch (err) {
+      captureException(err, "company_alias_failed");
+      toast.error(err instanceof Error ? err.message : "Could not add alias.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-8">
       <div>
@@ -138,7 +190,8 @@ export function ReviewPage() {
           {queue === undefined ? (
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : (
-            <div className="grid gap-8 lg:grid-cols-2">
+            <>
+              <div className="grid gap-8 lg:grid-cols-2">
               <Card className="border-border shadow-none">
                 <CardHeader className="border-b border-border">
                   <CardTitle>Stories ({queue.stories.length})</CardTitle>
@@ -296,6 +349,108 @@ export function ReviewPage() {
                 </CardContent>
               </Card>
             </div>
+
+            <Card className="border-border shadow-none">
+              <CardHeader className="border-b border-border">
+                <CardTitle>Company identities</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-6 pt-5 lg:grid-cols-2">
+                <form onSubmit={handleMerge} className="flex flex-col gap-3">
+                  <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+                    Merge duplicate company
+                  </p>
+                  <select
+                    value={sourceId}
+                    onChange={(event) => setSourceId(event.target.value)}
+                    className="h-10 w-full border border-input bg-transparent px-3 text-sm"
+                  >
+                    <option value="">Source (duplicate)…</option>
+                    {(companies ?? []).map((company) => (
+                      <option key={company._id} value={company._id}>
+                        {company.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={targetId}
+                    onChange={(event) => setTargetId(event.target.value)}
+                    className="h-10 w-full border border-input bg-transparent px-3 text-sm"
+                  >
+                    <option value="">Target (canonical)…</option>
+                    {(companies ?? []).map((company) => (
+                      <option key={company._id} value={company._id}>
+                        {company.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={busy || !sourceId || !targetId}
+                    className="w-fit"
+                  >
+                    Merge companies
+                  </Button>
+                </form>
+
+                <form onSubmit={handleAddAlias} className="flex flex-col gap-3">
+                  <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+                    Add alias
+                  </p>
+                  <select
+                    value={aliasCompanyId}
+                    onChange={(event) => setAliasCompanyId(event.target.value)}
+                    className="h-10 w-full border border-input bg-transparent px-3 text-sm"
+                  >
+                    <option value="">Company…</option>
+                    {(companies ?? []).map((company) => (
+                      <option key={company._id} value={company._id}>
+                        {company.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Input
+                    value={aliasValue}
+                    onChange={(event) => setAliasValue(event.target.value)}
+                    placeholder="e.g. acme inc"
+                    minLength={2}
+                    maxLength={120}
+                    required
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={busy || !aliasCompanyId || !aliasValue.trim()}
+                    className="w-fit"
+                  >
+                    Add alias
+                  </Button>
+                </form>
+
+                <div className="flex flex-col gap-2 border-t border-border pt-4 lg:col-span-2">
+                  <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+                    Current aliases
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {(aliases ?? []).map((alias) => (
+                      <div
+                        key={alias._id}
+                        className="flex items-center justify-between gap-2 border border-border px-3 py-2 text-xs"
+                      >
+                        <span>{alias.alias}</span>
+                        <span className="truncate text-muted-foreground">
+                          {alias.companyName}
+                        </span>
+                      </div>
+                    ))}
+                    {aliases?.length === 0 && (
+                      <p className="text-sm text-muted-foreground">No aliases yet.</p>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            </>
           )}
         </>
       )}
