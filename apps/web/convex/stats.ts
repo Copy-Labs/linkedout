@@ -1,7 +1,11 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { assertAdminSession } from "./lib/auth";
-import { confidenceFor, toxicityIndex } from "./lib/scoring";
+import {
+  confidenceFor,
+  hasEnoughReports,
+  toxicityIndex,
+} from "./lib/scoring";
 import { adminArgs } from "./lib/validators";
 
 export const companyScorecard = query({
@@ -13,13 +17,17 @@ export const companyScorecard = query({
       .unique();
 
     const total = stats?.total ?? 0;
-    const index = toxicityIndex(stats?.weightedTotal ?? 0, total);
+    const sufficient = hasEnoughReports(total);
+    const index = sufficient
+      ? toxicityIndex(stats?.weightedTotal ?? 0, total)
+      : 0;
 
     return {
       total,
       tagCounts: stats?.tagCounts ?? {},
       toxicityIndex: index,
       confidence: confidenceFor(total),
+      sufficient,
     };
   },
 });

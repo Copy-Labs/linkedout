@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/componen
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { MIN_REPORTS_FOR_SCORE } from "../../convex/lib/scoring";
 
 function tone(index: number) {
   if (index >= 70) return "bg-destructive";
@@ -27,21 +28,33 @@ export function Scorecard({ companyId }: { companyId: Id<"companies"> }) {
         <CardTitle>Toxicity index</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
-        <div className="flex items-end gap-3">
-          <span className="tabular font-heading text-6xl font-bold leading-none">
-            {scorecard.toxicityIndex}
-          </span>
-          <span className="mb-1 text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-            / 100
-          </span>
-        </div>
+        {scorecard.sufficient ? (
+          <>
+            <div className="flex items-end gap-3">
+              <span className="tabular font-heading text-6xl font-bold leading-none">
+                {scorecard.toxicityIndex}
+              </span>
+              <span className="mb-1 text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+                / 100
+              </span>
+            </div>
 
-        <div className="h-2 w-full bg-muted">
-          <div
-            className={`h-full transition-all duration-500 ${tone(scorecard.toxicityIndex)}`}
-            style={{ width: `${scorecard.toxicityIndex}%` }}
-          />
-        </div>
+            <div className="h-2 w-full bg-muted">
+              <div
+                className={`h-full transition-all duration-500 ${tone(scorecard.toxicityIndex)}`}
+                style={{ width: `${scorecard.toxicityIndex}%` }}
+              />
+            </div>
+          </>
+        ) : (
+          <div className="border border-dashed border-border px-4 py-5 text-sm leading-relaxed text-muted-foreground">
+            Not enough data for a score. We need at least {MIN_REPORTS_FOR_SCORE}{" "}
+            published reports before showing an index.
+            <p className="tabular mt-2 font-semibold text-foreground">
+              {scorecard.total} / {MIN_REPORTS_FOR_SCORE} reports
+            </p>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-4 text-xs">
           <div>

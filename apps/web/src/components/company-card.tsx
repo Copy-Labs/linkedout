@@ -25,7 +25,7 @@ export function CompanyCard({ company }: { company: Doc<"companies"> }) {
               Toxicity index
             </p>
             <p className="tabular mt-1 text-3xl font-bold">
-              {scorecard?.toxicityIndex ?? "—"}
+              {scorecard?.sufficient ? scorecard.toxicityIndex : "—"}
             </p>
           </div>
           <span className="text-2xl text-muted-foreground transition-transform group-hover:translate-x-1">

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { confidenceFor, toxicityIndex } from "../convex/lib/scoring";
+import {
+  confidenceFor,
+  hasEnoughReports,
+  MIN_REPORTS_FOR_SCORE,
+  toxicityIndex,
+} from "../convex/lib/scoring";
 
 describe("toxicityIndex", () => {
   it("returns zero with no approved stories", () => {
@@ -13,6 +18,16 @@ describe("toxicityIndex", () => {
 
   it("never exceeds 100", () => {
     expect(toxicityIndex(60, 1)).toBe(100);
+  });
+});
+
+describe("hasEnoughReports", () => {
+  it("withholds the score until the minimum number of reports exists", () => {
+    expect(MIN_REPORTS_FOR_SCORE).toBe(3);
+    expect(hasEnoughReports(0)).toBe(false);
+    expect(hasEnoughReports(2)).toBe(false);
+    expect(hasEnoughReports(3)).toBe(true);
+    expect(hasEnoughReports(50)).toBe(true);
   });
 });
 
