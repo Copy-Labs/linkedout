@@ -20,7 +20,9 @@
 - The API returns `sufficient: false` and a zero index below the threshold.
 - Unit tests cover the threshold helper.
 
-### 2. Canonical company identities — `[ ]`
+### 2. Canonical company identities — `[x]`
+
+Backend complete: aliases, dedupe on submit, admin merge and backfill. Admin UI is a follow-up tracked in Phase 1.
 
 **Problem:** free-text company names split one employer into "Acme", "Acme Inc." and "ACME Ltd", each with its own score. Aggregation is meaningless without canonical entities.
 
@@ -62,6 +64,7 @@ This is a launch gate, not a feature. Nothing in Phase 2/3 should be marketed un
 
 ## Phase 1 — Signal quality
 
+- [ ] Admin UI for company merge and alias management (backend exists; CLI only today)
 - [ ] Split fact-based vs subjective grievances in the score (current weights are crude)
 - [ ] Add a confidence interval / consistency signal to company pages
 - [ ] Surface the takedown and audit trail in `/review`

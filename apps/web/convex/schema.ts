@@ -23,6 +23,13 @@ export default defineSchema({
       filterFields: ["industry", "location"],
     }),
 
+  companyAliases: defineTable({
+    alias: v.string(),
+    companyId: v.id("companies"),
+  })
+    .index("by_alias", ["alias"])
+    .index("by_company", ["companyId"]),
+
   tagDefinitions: defineTable({
     key: v.string(),
     label: v.string(),
@@ -105,6 +112,8 @@ export default defineSchema({
       v.literal("story_erased"),
       v.literal("stats_rebuilt"),
       v.literal("empty_companies_deleted"),
+      v.literal("companies_merged"),
+      v.literal("company_alias_added"),
     ),
     targetId: v.string(),
     reason: v.string(),
