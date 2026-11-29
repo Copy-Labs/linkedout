@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router";
 import { api } from "../../convex/_generated/api";
 import { Scorecard } from "@/components/scorecard";
 import { StoryCard } from "@/components/story-card";
+import { WatchButton } from "@/components/watch-button";
 
 export function CompanyDetailPage() {
   const { slug = "" } = useParams();
@@ -47,7 +48,14 @@ export function CompanyDetailPage() {
             {company.industry ? ` · ${company.industry}` : ""}
           </p>
         </div>
-        <Button nativeButton={false} render={<Link to="/submit" />}>Share a story about them</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <WatchButton
+            company={{ id: company._id, slug: company.slug, name: company.name }}
+          />
+          <Button nativeButton={false} render={<Link to="/submit" />}>
+            Share a story about them
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[340px_1fr]">

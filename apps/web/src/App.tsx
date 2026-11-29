@@ -37,6 +37,13 @@ export function App() {
               Companies
             </Button>
             <Button
+              variant="ghost"
+              size="sm"
+              nativeButton={false} render={<Link to="/following" />}
+            >
+              Following
+            </Button>
+            <Button
               variant="default"
               size="sm"
               nativeButton={false} render={<Link to="/submit" />}
