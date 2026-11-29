@@ -16,6 +16,9 @@ const CompanyDetailPage = lazy(() =>
 const SubmitPage = lazy(() =>
   import("./routes/submit").then((m) => ({ default: m.SubmitPage })),
 );
+const CampaignPage = lazy(() =>
+  import("./routes/campaign").then((m) => ({ default: m.CampaignPage })),
+);
 const FollowingPage = lazy(() =>
   import("./routes/following").then((m) => ({ default: m.FollowingPage })),
 );
@@ -41,6 +44,7 @@ export const router = createBrowserRouter([
       { path: "companies", element: <CompaniesPage /> },
       { path: "companies/:slug", element: <CompanyDetailPage /> },
       { path: "following", element: <FollowingPage /> },
+      { path: "first-50", element: <CampaignPage /> },
       { path: "submit", element: <SubmitPage /> },
       { path: "search", element: <SearchPage /> },
       { path: "privacy", element: <LegalPage kind="privacy" /> },

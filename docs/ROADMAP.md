@@ -79,6 +79,7 @@ This is a launch gate, not a feature. Nothing in Phase 2/3 should be marketed un
 
 - [x] **In-app watchlist** ("watch this company") — no email, no identity, stored locally
 - [x] "Request a company" / useful empty state so the site doesn't look dead
+- [x] Campaign page with prompt-prefilled submission links (see `docs/SEEDING.md`)
 - [ ] Focus wedge: seed one ecosystem with 30–50 real stories before going broad
 - [x] Shareable company scorecards with social preview images (dynamic PNG + crawler meta tags)
 - [ ] Email alerts — **opt-in only**, double opt-in, unsubscribe, PII disclosure; after legal review

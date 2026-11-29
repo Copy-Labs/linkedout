@@ -5,7 +5,7 @@ import { Label } from "@workspace/ui/components/label";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { api } from "../../convex/_generated/api";
 import { captureException } from "@/lib/posthog";
@@ -15,11 +15,14 @@ export function SubmitPage() {
   const tags = useQuery(api.tags.list);
   const submitStory = useMutation(api.stories.submit);
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const prompt = params.get("prompt");
+  const presetTag = params.get("tag");
 
   const [companyName, setCompanyName] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(presetTag ? [presetTag] : []);
   const [busy, setBusy] = useState(false);
 
   function toggleTag(key: string) {
@@ -62,6 +65,18 @@ export function SubmitPage() {
           device information. Please don&apos;t include names, phone numbers or
           other personal details in your story.
         </p>
+
+        {prompt && (
+          <div className="mt-6 border-l-2 border-primary bg-muted/30 px-4 py-3">
+            <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+              You&apos;re answering
+            </p>
+            <p className="mt-1 text-sm font-medium">{prompt}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              We&apos;ve preselected the matching category. You can change it below.
+            </p>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-7">
           <div className="flex flex-col gap-2">

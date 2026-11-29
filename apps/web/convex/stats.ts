@@ -63,6 +63,21 @@ export const homeStats = query({
   },
 });
 
+export const campaignStats = query({
+  args: {},
+  handler: async (ctx) => {
+    const stats = await ctx.db
+      .query("platformStats")
+      .withIndex("by_key", (q) => q.eq("key", "main"))
+      .unique();
+    return {
+      stories: stats?.stories ?? 0,
+      companies: stats?.companies ?? 0,
+      goal: 50,
+    };
+  },
+});
+
 export const history = query({
   args: { companyId: v.id("companies") },
   handler: async (ctx, args) => {

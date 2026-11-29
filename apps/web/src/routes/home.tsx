@@ -50,6 +50,10 @@ export function HomePage() {
           <Link to="/submit" className="border-b border-primary text-foreground">
             Share your story →
           </Link>
+          <span className="size-1 bg-primary" />
+          <Link to="/first-50" className="border-b border-primary text-foreground">
+            Join the first 50 →
+          </Link>
         </div>
       </section>
 
