@@ -70,7 +70,7 @@ This is a launch gate, not a feature. Nothing in Phase 2/3 should be marketed un
 - [x] Split fact-based vs subjective grievances in the score (credibility-tagged weights and breakdown)
 - [x] Add a confidence interval / consistency signal to company pages (margin, concentration, last report date)
 - [x] Surface the takedown and audit trail in `/review`
-- [ ] Cluster duplicate reports of the same incident instead of double-counting
+- [x] Cluster duplicate reports of the same incident instead of double-counting (manual admin marking)
 - [ ] Let readers see *when* a signal changed, not just the current number
 
 ---

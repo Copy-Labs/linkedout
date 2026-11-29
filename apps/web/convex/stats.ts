@@ -113,7 +113,7 @@ export const rebuild = mutation({
       const stats = statsByCompany.get(story.companyId);
       totalMeToo += story.meTooCount;
       if (stats) stats.meToo += story.meTooCount;
-      if (story.status !== "approved") continue;
+      if (story.status !== "approved" || story.duplicateOf) continue;
       totalStories++;
       if (!stats) continue;
       stats.total++;

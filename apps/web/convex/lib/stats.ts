@@ -3,7 +3,7 @@ import type { MutationCtx } from "../_generated/server";
 
 type StoryForStats = Pick<
   Doc<"stories">,
-  "companyId" | "tags" | "meTooCount"
+  "companyId" | "tags" | "meTooCount" | "duplicateOf"
 >;
 type Status = Doc<"stories">["status"] | "erased";
 
@@ -58,6 +58,8 @@ export async function applyStatusChange(
     (to === "approved" ? story.meTooCount : 0) -
     (from === "approved" ? story.meTooCount : 0);
   if (delta === 0 && meTooDelta === 0) return;
+  // Duplicate reports are visible but count as a single signal.
+  if (story.duplicateOf) return;
 
   const definitions = await ctx.db.query("tagDefinitions").collect();
   const weights = new Map(definitions.map((tag) => [tag.key, tag.weight]));

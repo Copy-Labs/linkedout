@@ -20,6 +20,7 @@ export function ReviewPage() {
   const [targetId, setTargetId] = useState("");
   const [aliasCompanyId, setAliasCompanyId] = useState("");
   const [aliasValue, setAliasValue] = useState("");
+  const [duplicateTargets, setDuplicateTargets] = useState<Record<string, string>>({});
 
   const companies = useQuery(api.companies.list);
   const aliases = useQuery(api.companies.listAliases);
@@ -29,6 +30,10 @@ export function ReviewPage() {
   );
   const takedowns = useQuery(
     api.reports.listRecent,
+    token ? { adminToken: token } : "skip",
+  );
+  const reviewStories = useQuery(
+    api.stories.listForReview,
     token ? { adminToken: token } : "skip",
   );
   const queue = useQuery(
@@ -41,6 +46,8 @@ export function ReviewPage() {
   const reviewReply = useMutation(api.replies.review);
   const mergeCompanies = useMutation(api.companies.merge);
   const addAlias = useMutation(api.companies.addAlias);
+  const markDuplicate = useMutation(api.stories.markDuplicate);
+  const restoreDuplicate = useMutation(api.stories.restoreDuplicate);
 
   async function signIn(event: React.FormEvent) {
     event.preventDefault();
@@ -148,6 +155,41 @@ export function ReviewPage() {
     } catch (err) {
       captureException(err, "company_alias_failed");
       toast.error(err instanceof Error ? err.message : "Could not add alias.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleMarkDuplicate(storyId: string, canonicalId: string) {
+    if (!canonicalId) return;
+    setBusy(true);
+    try {
+      await markDuplicate({
+        adminToken: token,
+        storyId: storyId as Id<"stories">,
+        canonicalId: canonicalId as Id<"stories">,
+      });
+      toast.success("Marked as a duplicate; it no longer affects the score.");
+      setDuplicateTargets((current) => ({ ...current, [storyId]: "" }));
+    } catch (err) {
+      captureException(err, "story_mark_duplicate_failed");
+      toast.error(err instanceof Error ? err.message : "Could not mark duplicate.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRestore(storyId: string) {
+    setBusy(true);
+    try {
+      await restoreDuplicate({
+        adminToken: token,
+        storyId: storyId as Id<"stories">,
+      });
+      toast.success("Restored as an independent report.");
+    } catch (err) {
+      captureException(err, "story_restore_duplicate_failed");
+      toast.error(err instanceof Error ? err.message : "Could not restore.");
     } finally {
       setBusy(false);
     }
@@ -517,6 +559,88 @@ export function ReviewPage() {
                     <p className="text-sm text-muted-foreground">No actions recorded.</p>
                   )}
                 </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border shadow-none">
+              <CardHeader className="border-b border-border">
+                <CardTitle>Duplicate reports</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3 pt-5">
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Mark repeat reports of the same incident as duplicates. They stay
+                  visible, but only independent reports shape the score.
+                </p>
+                {(reviewStories ?? []).map((story) => {
+                  const options = (reviewStories ?? []).filter(
+                    (candidate) =>
+                      candidate.companyId === story.companyId &&
+                      candidate._id !== story._id,
+                  );
+                  return (
+                    <div key={story._id} className="border border-border p-3">
+                      <p className="text-sm font-semibold">{story.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {story.companyName}
+                      </p>
+                      {story.duplicateOf ? (
+                        <div className="mt-3 flex items-center gap-2">
+                          <span className="text-xs font-bold tracking-widest text-primary uppercase">
+                            Duplicate report
+                          </span>
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => handleRestore(story._id)}
+                          >
+                            Restore as independent
+                          </Button>
+                        </div>
+                      ) : options.length > 0 ? (
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <select
+                            value={duplicateTargets[story._id] ?? ""}
+                            onChange={(event) =>
+                              setDuplicateTargets((current) => ({
+                                ...current,
+                                [story._id]: event.target.value,
+                              }))
+                            }
+                            className="h-9 max-w-xs border border-input bg-transparent px-2 text-xs"
+                          >
+                            <option value="">Duplicate of…</option>
+                            {options.map((option) => (
+                              <option key={option._id} value={option._id}>
+                                {option.title}
+                              </option>
+                            ))}
+                          </select>
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            disabled={busy || !duplicateTargets[story._id]}
+                            onClick={() =>
+                              handleMarkDuplicate(
+                                story._id,
+                                duplicateTargets[story._id],
+                              )
+                            }
+                          >
+                            Mark duplicate
+                          </Button>
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          No other stories for this company.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+                {(reviewStories ?? []).length === 0 && (
+                  <p className="text-sm text-muted-foreground">No approved stories.</p>
+                )}
               </CardContent>
             </Card>
             </>

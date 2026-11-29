@@ -112,6 +112,11 @@ export function StoryCard({ story, tagLabels = {}, showCompany = true }: Props) 
           </span>
         </div>
         <div className="flex items-center gap-2">
+          {story.duplicateOf && (
+            <span className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+              Duplicate
+            </span>
+          )}
           {story.disputed && (
             <span className="text-xs font-bold tracking-widest text-primary uppercase">
               Disputed

@@ -50,6 +50,7 @@ export default defineSchema({
     flags: v.array(v.string()),
     meTooCount: v.number(),
     disputed: v.optional(v.boolean()),
+    duplicateOf: v.optional(v.id("stories")),
   })
     .index("by_company_status", ["companyId", "status"])
     .index("by_status", ["status"])
@@ -133,6 +134,8 @@ export default defineSchema({
       v.literal("companies_merged"),
       v.literal("company_alias_added"),
       v.literal("company_reply_reviewed"),
+      v.literal("story_marked_duplicate"),
+      v.literal("story_duplicate_restored"),
     ),
     targetId: v.string(),
     reason: v.string(),

@@ -179,3 +179,77 @@ export const backfillSlugs = internalMutation({
     return patched;
   },
 });
+
+/** Approved stories for the admin duplicate-clustering tool. */
+export const listForReview = query({
+  args: adminArgs,
+  handler: async (ctx, args) => {
+    await assertAdminSession(args.adminToken);
+    const stories = await ctx.db
+      .query("stories")
+      .withIndex("by_status", (q) => q.eq("status", "approved"))
+      .order("desc")
+      .take(100);
+    return stories.map((story) => ({
+      _id: story._id,
+      title: story.title,
+      companyId: story.companyId,
+      companyName: story.companyName,
+      duplicateOf: story.duplicateOf ?? null,
+    }));
+  },
+});
+
+export const markDuplicate = mutation({
+  args: {
+    ...adminArgs,
+    storyId: v.id("stories"),
+    canonicalId: v.id("stories"),
+  },
+  handler: async (ctx, args) => {
+    await assertAdminSession(args.adminToken);
+    const story = await ctx.db.get(args.storyId);
+    const canonical = await ctx.db.get(args.canonicalId);
+    if (!story || !canonical) throw new Error("Story not found.");
+    if (args.storyId === args.canonicalId) {
+      throw new Error("A story cannot duplicate itself.");
+    }
+    if (story.companyId !== canonical.companyId) {
+      throw new Error("Stories must belong to the same company.");
+    }
+    if (story.duplicateOf) throw new Error("Story is already marked as a duplicate.");
+
+    await applyStatusChange(ctx, story, story.status, "erased");
+    await ctx.db.patch(args.storyId, { duplicateOf: args.canonicalId });
+    await ctx.db.insert("auditLog", {
+      action: "story_marked_duplicate",
+      targetId: args.storyId,
+      reason: `Duplicate of ${args.canonicalId}`,
+      createdAt: Date.now(),
+    });
+  },
+});
+
+export const restoreDuplicate = mutation({
+  args: { ...adminArgs, storyId: v.id("stories") },
+  handler: async (ctx, args) => {
+    await assertAdminSession(args.adminToken);
+    const story = await ctx.db.get(args.storyId);
+    if (!story || !story.duplicateOf) {
+      throw new Error("Story is not marked as a duplicate.");
+    }
+    await ctx.db.patch(args.storyId, { duplicateOf: undefined });
+    await applyStatusChange(
+      ctx,
+      { ...story, duplicateOf: undefined },
+      "erased",
+      story.status,
+    );
+    await ctx.db.insert("auditLog", {
+      action: "story_duplicate_restored",
+      targetId: args.storyId,
+      reason: "Restored as an independent report",
+      createdAt: Date.now(),
+    });
+  },
+});
