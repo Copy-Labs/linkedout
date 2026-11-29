@@ -78,7 +78,7 @@ This is a launch gate, not a feature. Nothing in Phase 2/3 should be marketed un
 ## Phase 2 — Distribution & retention
 
 - [x] **In-app watchlist** ("watch this company") — no email, no identity, stored locally
-- [ ] "Request a company" / useful empty state so the site doesn't look dead
+- [x] "Request a company" / useful empty state so the site doesn't look dead
 - [ ] Focus wedge: seed one ecosystem with 30–50 real stories before going broad
 - [ ] Shareable company scorecards with social preview images
 - [ ] Email alerts — **opt-in only**, double opt-in, unsubscribe, PII disclosure; after legal review

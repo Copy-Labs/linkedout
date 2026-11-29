@@ -10,6 +10,7 @@
 
 import type * as audit from "../audit.js";
 import type * as companies from "../companies.js";
+import type * as companyRequests from "../companyRequests.js";
 import type * as crons from "../crons.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_hash from "../lib/hash.js";
@@ -35,6 +36,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   audit: typeof audit;
   companies: typeof companies;
+  companyRequests: typeof companyRequests;
   crons: typeof crons;
   "lib/auth": typeof lib_auth;
   "lib/hash": typeof lib_hash;

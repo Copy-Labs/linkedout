@@ -36,6 +36,10 @@ export function ReviewPage() {
     api.stories.listForReview,
     token ? { adminToken: token } : "skip",
   );
+  const companyRequests = useQuery(
+    api.companyRequests.pending,
+    token ? { adminToken: token } : "skip",
+  );
   const queue = useQuery(
     api.moderation.pending,
     token ? { adminToken: token } : "skip",
@@ -48,6 +52,7 @@ export function ReviewPage() {
   const addAlias = useMutation(api.companies.addAlias);
   const markDuplicate = useMutation(api.stories.markDuplicate);
   const restoreDuplicate = useMutation(api.stories.restoreDuplicate);
+  const resolveRequest = useMutation(api.companyRequests.resolve);
 
   async function signIn(event: React.FormEvent) {
     event.preventDefault();
@@ -190,6 +195,26 @@ export function ReviewPage() {
     } catch (err) {
       captureException(err, "story_restore_duplicate_failed");
       toast.error(err instanceof Error ? err.message : "Could not restore.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleResolveRequest(
+    requestId: string,
+    resolution: "added" | "dismissed",
+  ) {
+    setBusy(true);
+    try {
+      await resolveRequest({
+        adminToken: token,
+        requestId: requestId as Id<"companyRequests">,
+        resolution,
+      });
+      toast.success(`Request ${resolution}.`);
+    } catch (err) {
+      captureException(err, "company_request_resolve_failed", { resolution });
+      toast.error(err instanceof Error ? err.message : "Could not update.");
     } finally {
       setBusy(false);
     }
@@ -640,6 +665,48 @@ export function ReviewPage() {
                 })}
                 {(reviewStories ?? []).length === 0 && (
                   <p className="text-sm text-muted-foreground">No approved stories.</p>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="border-border shadow-none">
+              <CardHeader className="border-b border-border">
+                <CardTitle>
+                  Company requests ({companyRequests?.length ?? 0})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3 pt-5">
+                {(companyRequests ?? []).map((request) => (
+                  <div key={request._id} className="border border-border p-3">
+                    <p className="text-sm font-semibold">{request.name}</p>
+                    {request.reason && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {request.reason}
+                      </p>
+                    )}
+                    <div className="mt-3 flex gap-2">
+                      <Button
+                        size="xs"
+                        disabled={busy}
+                        onClick={() => handleResolveRequest(request._id, "added")}
+                      >
+                        Added
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() =>
+                          handleResolveRequest(request._id, "dismissed")
+                        }
+                      >
+                        Dismiss
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                {companyRequests?.length === 0 && (
+                  <p className="text-sm text-muted-foreground">No open requests.</p>
                 )}
               </CardContent>
             </Card>

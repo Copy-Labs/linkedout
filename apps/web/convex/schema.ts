@@ -135,6 +135,16 @@ export default defineSchema({
   }).index("by_key", ["key"]),
 
   // Content-free record of privileged actions.
+  companyRequests: defineTable({
+    name: v.string(),
+    reason: v.optional(v.string()),
+    status: v.union(
+      v.literal("open"),
+      v.literal("added"),
+      v.literal("dismissed"),
+    ),
+  }).index("by_status", ["status"]),
+
   auditLog: defineTable({
     action: v.union(
       v.literal("moderation_override"),
@@ -147,6 +157,7 @@ export default defineSchema({
       v.literal("company_reply_reviewed"),
       v.literal("story_marked_duplicate"),
       v.literal("story_duplicate_restored"),
+      v.literal("company_request_resolved"),
     ),
     targetId: v.string(),
     reason: v.string(),
