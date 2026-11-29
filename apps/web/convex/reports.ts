@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { mutation } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { assertAdminSession } from "./lib/auth";
 import { applyStatusChange } from "./lib/stats";
 import { adminArgs, reportReason } from "./lib/validators";
@@ -59,5 +59,27 @@ export const resolve = mutation({
       reason: `${report.reason}: ${args.resolution}`,
       createdAt: Date.now(),
     });
+  },
+});
+
+/** Recent reports with their outcome, for the admin takedown trail. */
+export const listRecent = query({
+  args: adminArgs,
+  handler: async (ctx, args) => {
+    await assertAdminSession(args.adminToken);
+    const reports = await ctx.db.query("reports").order("desc").take(50);
+    return await Promise.all(
+      reports.map(async (report) => {
+        const story = await ctx.db.get(report.storyId);
+        return {
+          _id: report._id,
+          reason: report.reason,
+          detail: report.detail ?? null,
+          status: report.status,
+          storyTitle: story?.title ?? "Story removed",
+          createdAt: report._creationTime,
+        };
+      }),
+    );
   },
 });

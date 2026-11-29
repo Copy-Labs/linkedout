@@ -23,6 +23,14 @@ export function ReviewPage() {
 
   const companies = useQuery(api.companies.list);
   const aliases = useQuery(api.companies.listAliases);
+  const audit = useQuery(
+    api.audit.list,
+    token ? { adminToken: token } : "skip",
+  );
+  const takedowns = useQuery(
+    api.reports.listRecent,
+    token ? { adminToken: token } : "skip",
+  );
   const queue = useQuery(
     api.moderation.pending,
     token ? { adminToken: token } : "skip",
@@ -447,6 +455,67 @@ export function ReviewPage() {
                       <p className="text-sm text-muted-foreground">No aliases yet.</p>
                     )}
                   </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border shadow-none">
+              <CardHeader className="border-b border-border">
+                <CardTitle>Takedown &amp; audit trail</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-6 pt-5 lg:grid-cols-2">
+                <div className="flex flex-col gap-3">
+                  <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+                    Recent reports
+                  </p>
+                  {(takedowns ?? []).map((report) => (
+                    <div key={report._id} className="border border-border p-3 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold tracking-wider uppercase">
+                          {report.reason}
+                        </span>
+                        <span className="text-muted-foreground">{report.status}</span>
+                      </div>
+                      <p className="mt-1">{report.storyTitle}</p>
+                      {report.detail && (
+                        <p className="mt-1 text-muted-foreground">{report.detail}</p>
+                      )}
+                      <p className="mt-1 text-muted-foreground">
+                        {new Date(report.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                  ))}
+                  {takedowns?.length === 0 && (
+                    <p className="text-sm text-muted-foreground">No reports yet.</p>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+                    Admin actions
+                  </p>
+                  {(audit ?? []).map((entry) => (
+                    <div
+                      key={entry._id}
+                      className="flex flex-col gap-1 border border-border p-3 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold tracking-wider uppercase">
+                          {entry.action.replaceAll("_", " ")}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {new Date(entry.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <p className="text-muted-foreground">{entry.reason}</p>
+                      <p className="font-mono text-[10px] text-muted-foreground">
+                        {entry.targetId}
+                      </p>
+                    </div>
+                  ))}
+                  {audit?.length === 0 && (
+                    <p className="text-sm text-muted-foreground">No actions recorded.</p>
+                  )}
                 </div>
               </CardContent>
             </Card>
