@@ -1,7 +1,9 @@
 import { Button } from "@workspace/ui/components/button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { usePaginatedQuery, useQuery } from "convex/react";
+import { useEffect } from "react";
 import { Link, useParams } from "react-router";
+import { toast } from "sonner";
 import { api } from "../../convex/_generated/api";
 import { Scorecard } from "@/components/scorecard";
 import { StoryCard } from "@/components/story-card";
@@ -20,6 +22,10 @@ export function CompanyDetailPage() {
   const tagLabels = Object.fromEntries(
     (tags ?? []).map((tag) => [tag.key, tag.label]),
   );
+
+  useEffect(() => {
+    if (company) document.title = `${company.name} — LinkedOut scorecard`;
+  }, [company]);
 
   if (!company) {
     return (
@@ -52,6 +58,34 @@ export function CompanyDetailPage() {
           <WatchButton
             company={{ id: company._id, slug: company.slug, name: company.name }}
           />
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(window.location.href);
+                toast.success("Link copied.");
+              } catch {
+                toast.error("Could not copy the link.");
+              }
+            }}
+          >
+            Copy link
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={
+              <a
+                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(window.location.href)}`}
+                target="_blank"
+                rel="noreferrer"
+              />
+            }
+          >
+            Share on LinkedIn
+          </Button>
           <Button nativeButton={false} render={<Link to="/submit" />}>
             Share a story about them
           </Button>

@@ -1,6 +1,15 @@
 import { ConvexHttpClient } from "convex/browser";
 import { Hono } from "hono";
+import { ImageResponse } from "workers-og";
 import { api } from "../convex/_generated/api.js";
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -125,6 +134,44 @@ app.post("/api/turnstile/verify", async (c) => {
   return c.json({ token });
 });
 
+/** Company-specific social preview image. */
+app.get("/api/og/:slug", async (c) => {
+  const slug = c.req.param("slug");
+  const client = new ConvexHttpClient(c.env.CONVEX_URL);
+  const company = await client
+    .query(api.companies.bySlug, { slug })
+    .catch(() => null);
+  if (!company) return c.body("Not found", 404);
+
+  const score = await client
+    .query(api.stats.companyScorecard, { companyId: company._id })
+    .catch(() => null);
+  const index = score?.sufficient ? score.toxicityIndex : null;
+  const total = score?.total ?? 0;
+  const name = escapeHtml(company.name);
+
+  return new ImageResponse(
+    `<div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;padding:80px;background:#111111;color:#ffffff;font-family:sans-serif">
+      <div style="display:flex;align-items:center;gap:16px;font-size:28px;font-weight:700;letter-spacing:4px">
+        <div style="display:flex;width:18px;height:18px;background:#e2542a"></div>
+        <div style="display:flex;font-size:28px;font-weight:700;letter-spacing:4px">LINKEDOUT</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:24px">
+        <div style="display:flex;font-size:72px;font-weight:700;line-height:1.1">${name}</div>
+        <div style="display:flex;align-items:flex-end;gap:24px">
+          <div style="display:flex;font-size:180px;font-weight:700;line-height:1;color:#e2542a">${index === null ? "—" : index}</div>
+          <div style="display:flex;flex-direction:column;gap:4px;padding-bottom:24px;font-size:26px;color:#aaaaaa">
+            <div style="display:flex;font-size:26px;color:#aaaaaa">TOXICITY INDEX / 100</div>
+            <div style="display:flex;font-size:26px;color:#aaaaaa">${total} anonymous ${total === 1 ? "report" : "reports"}</div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;font-size:24px;color:#888888">Anonymous workplace transparency</div>
+    </div>`,
+    { width: 1200, height: 630 },
+  );
+});
+
 /** Exchanges the permanent admin secret for a short-lived HMAC token. */
 app.post("/api/admin/session", async (c) => {
   const ip = c.req.header("cf-connecting-ip") ?? "unknown";
@@ -167,7 +214,54 @@ app.post("/api/admin/session", async (c) => {
   return c.json({ token: `${payloadHex}.${signatureHex}` });
 });
 
-// Everything else is the built Vite SPA.
-app.all("*", (c) => c.env.ASSETS.fetch(c.req.raw));
+// Everything else is the built Vite SPA, with social meta injected for crawlers.
+app.all("*", async (c) => {
+  const response = await c.env.ASSETS.fetch(c.req.raw);
+  const userAgent = c.req.header("user-agent") ?? "";
+  if (
+    !/LinkedInBot|facebookexternalhit|Twitterbot|Slackbot|WhatsApp|TelegramBot/i.test(
+      userAgent,
+    )
+  ) {
+    return response;
+  }
+
+  const match = c.req.path.match(/^\/companies\/([^/]+)$/);
+  if (!match) return response;
+  const slug = decodeURIComponent(match[1]);
+  const client = new ConvexHttpClient(c.env.CONVEX_URL);
+  const company = await client
+    .query(api.companies.bySlug, { slug })
+    .catch(() => null);
+  if (!company) return response;
+  const score = await client
+    .query(api.stats.companyScorecard, { companyId: company._id })
+    .catch(() => null);
+
+  const origin = new URL(c.req.url).origin;
+  const title = `${company.name} — LinkedOut scorecard`;
+  const description =
+    score && score.sufficient
+      ? `${score.toxicityIndex}/100 toxicity index from ${score.total} anonymous reports.`
+      : `Anonymous workplace reports about ${company.name}. See the signal before you accept an offer.`;
+  const image = `${origin}/api/og/${encodeURIComponent(company.slug)}`;
+  const meta = [
+    `<meta property="og:title" content="${escapeHtml(title)}"/>`,
+    `<meta property="og:description" content="${escapeHtml(description)}"/>`,
+    `<meta property="og:url" content="${origin}/companies/${encodeURIComponent(company.slug)}"/>`,
+    `<meta property="og:type" content="website"/>`,
+    `<meta property="og:image" content="${escapeHtml(image)}"/>`,
+    `<meta name="twitter:card" content="summary_large_image"/>`,
+  ].join("");
+
+  const html = (await response.text()).replace("</head>", `${meta}</head>`);
+  return new Response(html, {
+    status: response.status,
+    headers: {
+      ...Object.fromEntries(response.headers),
+      "content-type": "text/html; charset=utf-8",
+    },
+  });
+});
 
 export default app;
