@@ -12,6 +12,7 @@ function tone(index: number) {
 
 export function Scorecard({ companyId }: { companyId: Id<"companies"> }) {
   const scorecard = useQuery(api.stats.companyScorecard, { companyId });
+  const tags = useQuery(api.tags.list);
 
   if (!scorecard) {
     return <div className="h-48 animate-pulse border border-border bg-muted/30" />;
@@ -21,6 +22,9 @@ export function Scorecard({ companyId }: { companyId: Id<"companies"> }) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);
   const max = topTags[0]?.[1] ?? 1;
+  const credibility = new Map(
+    (tags ?? []).map((tag) => [tag.key, tag.credibility]),
+  );
 
   return (
     <Card className="border-border shadow-none">
@@ -88,9 +92,14 @@ export function Scorecard({ companyId }: { companyId: Id<"companies"> }) {
                 : "Too few reports to identify a pattern."}
           </p>
           <p className="text-muted-foreground">
+            Fact-based: {scorecard.factTotal} · Subjective:{" "}
+            {scorecard.subjectiveTotal}
+          </p>
+          <p className="text-muted-foreground">
+            Verifiable issues carry more weight.{" "}
             {scorecard.lastReportAt
-              ? `Last report ${new Date(scorecard.lastReportAt).toLocaleDateString()}`
-              : "No reports yet"}
+              ? `Last report ${new Date(scorecard.lastReportAt).toLocaleDateString()}.`
+              : "No reports yet."}
           </p>
         </div>
 
@@ -101,7 +110,12 @@ export function Scorecard({ companyId }: { companyId: Id<"companies"> }) {
             </p>
             {topTags.map(([key, count]) => (
               <div key={key} className="flex items-center gap-3">
-                <span className="w-40 truncate text-xs">{key.replaceAll("_", " ")}</span>
+                <span className="w-40 truncate text-xs">
+                  {key.replaceAll("_", " ")}{" "}
+                  <span className="ml-1 text-[10px] text-muted-foreground">
+                    {credibility.get(key) === "fact" ? "fact" : "subjective"}
+                  </span>
+                </span>
                 <div className="h-1.5 flex-1 bg-muted">
                   <div
                     className="h-full bg-primary"

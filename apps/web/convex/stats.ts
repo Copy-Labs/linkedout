@@ -6,7 +6,7 @@ import {
   confidenceMargin,
   consistencyLabel,
   hasEnoughReports,
-  toxicityIndex,
+  scoreIndex,
 } from "./lib/scoring";
 import { adminArgs } from "./lib/validators";
 
@@ -21,7 +21,11 @@ export const companyScorecard = query({
     const total = stats?.total ?? 0;
     const sufficient = hasEnoughReports(total);
     const index = sufficient
-      ? toxicityIndex(stats?.weightedTotal ?? 0, total)
+      ? scoreIndex(
+          stats?.factTotal ?? 0,
+          stats?.subjectiveTotal ?? 0,
+          total,
+        )
       : 0;
     const tagCounts = stats?.tagCounts ?? {};
     const [primaryTag, primaryTagCount] =
@@ -31,6 +35,8 @@ export const companyScorecard = query({
       total,
       tagCounts,
       toxicityIndex: index,
+      factTotal: stats?.factTotal ?? 0,
+      subjectiveTotal: stats?.subjectiveTotal ?? 0,
       confidence: confidenceFor(total),
       margin: confidenceMargin(total),
       consistency: consistencyLabel(total, primaryTagCount),
@@ -72,6 +78,9 @@ export const rebuild = mutation({
 
     const tagDefinitions = await ctx.db.query("tagDefinitions").collect();
     const weights = new Map(tagDefinitions.map((tag) => [tag.key, tag.weight]));
+    const credibility = new Map(
+      tagDefinitions.map((tag) => [tag.key, tag.credibility ?? "subjective"]),
+    );
     const companies = await ctx.db.query("companies").collect();
 
     const statsByCompany = new Map<
@@ -79,6 +88,8 @@ export const rebuild = mutation({
       {
         total: number;
         weightedTotal: number;
+        factTotal: number;
+        subjectiveTotal: number;
         tagCounts: Record<string, number>;
         meToo: number;
         lastReportAt: number | null;
@@ -88,6 +99,8 @@ export const rebuild = mutation({
       statsByCompany.set(company._id, {
         total: 0,
         weightedTotal: 0,
+        factTotal: 0,
+        subjectiveTotal: 0,
         tagCounts: {},
         meToo: 0,
         lastReportAt: null,
@@ -106,7 +119,10 @@ export const rebuild = mutation({
       stats.total++;
       stats.lastReportAt = Math.max(stats.lastReportAt ?? 0, story._creationTime);
       for (const tag of story.tags) {
-        stats.weightedTotal += weights.get(tag) ?? 1;
+        const weight = weights.get(tag) ?? 1;
+        stats.weightedTotal += weight;
+        if (credibility.get(tag) === "fact") stats.factTotal += weight;
+        else stats.subjectiveTotal += weight;
         stats.tagCounts[tag] = (stats.tagCounts[tag] ?? 0) + 1;
       }
     }

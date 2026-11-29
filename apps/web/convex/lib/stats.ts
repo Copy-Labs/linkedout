@@ -59,14 +59,20 @@ export async function applyStatusChange(
     (from === "approved" ? story.meTooCount : 0);
   if (delta === 0 && meTooDelta === 0) return;
 
-  const weights = new Map(
-    (await ctx.db.query("tagDefinitions").collect()).map((tag) => [
-      tag.key,
-      tag.weight,
-    ]),
+  const definitions = await ctx.db.query("tagDefinitions").collect();
+  const weights = new Map(definitions.map((tag) => [tag.key, tag.weight]));
+  const credibility = new Map(
+    definitions.map((tag) => [tag.key, tag.credibility ?? "subjective"]),
   );
   let weightedDelta = 0;
-  for (const tag of story.tags) weightedDelta += (weights.get(tag) ?? 1) * delta;
+  let factDelta = 0;
+  let subjectiveDelta = 0;
+  for (const tag of story.tags) {
+    const weight = (weights.get(tag) ?? 1) * delta;
+    weightedDelta += weight;
+    if (credibility.get(tag) === "fact") factDelta += weight;
+    else subjectiveDelta += weight;
+  }
 
   const companyStatsId = await ensureCompanyStats(ctx, story.companyId);
   const company = await ctx.db.get(companyStatsId);
@@ -80,6 +86,8 @@ export async function applyStatusChange(
     await ctx.db.patch(companyStatsId, {
       total: company.total + delta,
       weightedTotal: company.weightedTotal + weightedDelta,
+      factTotal: (company.factTotal ?? 0) + factDelta,
+      subjectiveTotal: (company.subjectiveTotal ?? 0) + subjectiveDelta,
       meToo: company.meToo + meTooDelta,
       tagCounts,
       ...(delta > 0 ? { lastReportAt: Date.now() } : {}),

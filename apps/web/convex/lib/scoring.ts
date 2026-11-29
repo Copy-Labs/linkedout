@@ -1,3 +1,18 @@
+/**
+ * Verifiable issues carry more weight than subjective friction. Each component
+ * is normalised separately so neither can dominate purely by volume.
+ */
+export function scoreIndex(
+  factTotal: number,
+  subjectiveTotal: number,
+  total: number,
+): number {
+  if (total === 0) return 0;
+  const fact = Math.min(100, (factTotal / (total * 3)) * 100);
+  const subjective = Math.min(100, (subjectiveTotal / (total * 2)) * 100);
+  return Math.min(100, Math.round(fact * 0.75 + subjective * 0.25));
+}
+
 export const MIN_REPORTS_FOR_SCORE = 3;
 
 export function hasEnoughReports(total: number): boolean {

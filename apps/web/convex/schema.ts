@@ -36,6 +36,7 @@ export default defineSchema({
     description: v.string(),
     weight: v.number(),
     category: v.string(),
+    credibility: v.optional(v.union(v.literal("fact"), v.literal("subjective"))),
   }).index("by_key", ["key"]),
 
   stories: defineTable({
@@ -107,6 +108,8 @@ export default defineSchema({
     companyId: v.id("companies"),
     total: v.number(),
     weightedTotal: v.number(),
+    factTotal: v.optional(v.number()),
+    subjectiveTotal: v.optional(v.number()),
     tagCounts: v.record(v.string(), v.number()),
     meToo: v.number(),
     lastReportAt: v.optional(v.number()),

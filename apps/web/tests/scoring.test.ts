@@ -5,6 +5,7 @@ import {
   consistencyLabel,
   hasEnoughReports,
   MIN_REPORTS_FOR_SCORE,
+  scoreIndex,
   toxicityIndex,
 } from "../convex/lib/scoring";
 
@@ -20,6 +21,17 @@ describe("toxicityIndex", () => {
 
   it("never exceeds 100", () => {
     expect(toxicityIndex(60, 1)).toBe(100);
+  });
+});
+
+describe("scoreIndex", () => {
+  it("weights verifiable issues more heavily than subjective friction", () => {
+    expect(scoreIndex(3, 0, 1)).toBeGreaterThan(scoreIndex(0, 1, 1));
+  });
+
+  it("stays within 0-100 and handles empty data", () => {
+    expect(scoreIndex(0, 0, 0)).toBe(0);
+    expect(scoreIndex(30, 20, 1)).toBe(100);
   });
 });
 
