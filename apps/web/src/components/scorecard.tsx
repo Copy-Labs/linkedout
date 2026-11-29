@@ -68,9 +68,30 @@ export function Scorecard({ companyId }: { companyId: Id<"companies"> }) {
               Confidence
             </p>
             <p className="mt-1 text-xl font-semibold capitalize">
-              {scorecard.confidence}
+              {scorecard.confidence}{" "}
+              <span className="tabular text-xs font-normal text-muted-foreground">
+                ±{scorecard.margin}
+              </span>
             </p>
           </div>
+        </div>
+
+        <div className="flex flex-col gap-2 border-t border-border pt-5 text-xs">
+          <p className="font-semibold tracking-widest text-muted-foreground uppercase">
+            Signal quality
+          </p>
+          <p className="leading-relaxed text-foreground/80">
+            {scorecard.consistency === "concentrated" && scorecard.primaryTag
+              ? `${scorecard.primaryTagCount} of ${scorecard.total} reports cite ${scorecard.primaryTag.replaceAll("_", " ")}.`
+              : scorecard.consistency === "mixed"
+                ? "Reports cite different issues — no single pattern dominates yet."
+                : "Too few reports to identify a pattern."}
+          </p>
+          <p className="text-muted-foreground">
+            {scorecard.lastReportAt
+              ? `Last report ${new Date(scorecard.lastReportAt).toLocaleDateString()}`
+              : "No reports yet"}
+          </p>
         </div>
 
         {topTags.length > 0 && (

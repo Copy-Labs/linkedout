@@ -82,6 +82,7 @@ export async function applyStatusChange(
       weightedTotal: company.weightedTotal + weightedDelta,
       meToo: company.meToo + meTooDelta,
       tagCounts,
+      ...(delta > 0 ? { lastReportAt: Date.now() } : {}),
     });
   }
 

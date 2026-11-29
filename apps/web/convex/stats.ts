@@ -3,6 +3,8 @@ import { mutation, query } from "./_generated/server";
 import { assertAdminSession } from "./lib/auth";
 import {
   confidenceFor,
+  confidenceMargin,
+  consistencyLabel,
   hasEnoughReports,
   toxicityIndex,
 } from "./lib/scoring";
@@ -21,12 +23,20 @@ export const companyScorecard = query({
     const index = sufficient
       ? toxicityIndex(stats?.weightedTotal ?? 0, total)
       : 0;
+    const tagCounts = stats?.tagCounts ?? {};
+    const [primaryTag, primaryTagCount] =
+      Object.entries(tagCounts).sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
 
     return {
       total,
-      tagCounts: stats?.tagCounts ?? {},
+      tagCounts,
       toxicityIndex: index,
       confidence: confidenceFor(total),
+      margin: confidenceMargin(total),
+      consistency: consistencyLabel(total, primaryTagCount),
+      primaryTag,
+      primaryTagCount,
+      lastReportAt: stats?.lastReportAt ?? null,
       sufficient,
     };
   },
@@ -66,7 +76,13 @@ export const rebuild = mutation({
 
     const statsByCompany = new Map<
       string,
-      { total: number; weightedTotal: number; tagCounts: Record<string, number>; meToo: number }
+      {
+        total: number;
+        weightedTotal: number;
+        tagCounts: Record<string, number>;
+        meToo: number;
+        lastReportAt: number | null;
+      }
     >();
     for (const company of companies) {
       statsByCompany.set(company._id, {
@@ -74,6 +90,7 @@ export const rebuild = mutation({
         weightedTotal: 0,
         tagCounts: {},
         meToo: 0,
+        lastReportAt: null,
       });
     }
 
@@ -87,6 +104,7 @@ export const rebuild = mutation({
       totalStories++;
       if (!stats) continue;
       stats.total++;
+      stats.lastReportAt = Math.max(stats.lastReportAt ?? 0, story._creationTime);
       for (const tag of story.tags) {
         stats.weightedTotal += weights.get(tag) ?? 1;
         stats.tagCounts[tag] = (stats.tagCounts[tag] ?? 0) + 1;
@@ -97,6 +115,7 @@ export const rebuild = mutation({
       await ctx.db.insert("companyStats", {
         companyId: companyId as (typeof companies)[number]["_id"],
         ...stats,
+        lastReportAt: stats.lastReportAt ?? undefined,
       });
     }
     await ctx.db.insert("platformStats", {

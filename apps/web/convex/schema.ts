@@ -109,6 +109,7 @@ export default defineSchema({
     weightedTotal: v.number(),
     tagCounts: v.record(v.string(), v.number()),
     meToo: v.number(),
+    lastReportAt: v.optional(v.number()),
   }).index("by_company", ["companyId"]),
 
   platformStats: defineTable({

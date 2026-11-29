@@ -14,3 +14,19 @@ export function confidenceFor(
 ): "low" | "medium" | "high" {
   return total < 3 ? "low" : total < 10 ? "medium" : "high";
 }
+
+/** Display margin around the index, shrinking as sample size grows. */
+export function confidenceMargin(total: number): number {
+  if (total < 3) return 30;
+  if (total < 10) return 20;
+  if (total < 25) return 12;
+  return 8;
+}
+
+export function consistencyLabel(
+  total: number,
+  primaryTagCount: number,
+): "thin" | "concentrated" | "mixed" {
+  if (total < 3) return "thin";
+  return primaryTagCount / total >= 0.6 ? "concentrated" : "mixed";
+}

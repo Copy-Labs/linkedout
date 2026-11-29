@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   confidenceFor,
+  confidenceMargin,
+  consistencyLabel,
   hasEnoughReports,
   MIN_REPORTS_FOR_SCORE,
   toxicityIndex,
@@ -28,6 +30,21 @@ describe("hasEnoughReports", () => {
     expect(hasEnoughReports(2)).toBe(false);
     expect(hasEnoughReports(3)).toBe(true);
     expect(hasEnoughReports(50)).toBe(true);
+  });
+});
+
+describe("confidenceMargin", () => {
+  it("narrows as the sample grows", () => {
+    expect(confidenceMargin(1)).toBeGreaterThan(confidenceMargin(5));
+    expect(confidenceMargin(5)).toBeGreaterThan(confidenceMargin(30));
+  });
+});
+
+describe("consistencyLabel", () => {
+  it("describes how concentrated the reports are", () => {
+    expect(consistencyLabel(1, 1)).toBe("thin");
+    expect(consistencyLabel(3, 3)).toBe("concentrated");
+    expect(consistencyLabel(3, 1)).toBe("mixed");
   });
 });
 
