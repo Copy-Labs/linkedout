@@ -82,6 +82,10 @@ const CONTENT: Record<
         body: "A human reviews the request against our terms. We may keep the story, remove it, or ask for more context. We aim to respond within a reasonable working period, and we prioritise cases involving personal safety or private data.",
       },
       {
+        heading: "Right to reply",
+        body: "Companies can submit a short, factual response directly on the story page. Responses are published only after an admin verifies the requester is authorised to speak for the company. A response does not verify or disprove the original story; it simply adds the company's perspective beside it.",
+      },
+      {
         heading: "Our position",
         body: "We host user-generated experiences, not our own claims about employers. We are not able to verify every account, so a takedown request is a request for review under our terms, not an automatic removal.",
       },

@@ -48,6 +48,7 @@ export default defineSchema({
     status: moderationStatus,
     flags: v.array(v.string()),
     meTooCount: v.number(),
+    disputed: v.optional(v.boolean()),
   })
     .index("by_company_status", ["companyId", "status"])
     .index("by_status", ["status"])
@@ -55,6 +56,19 @@ export default defineSchema({
       searchField: "body",
       filterFields: ["companyId", "status"],
     }),
+
+  companyReplies: defineTable({
+    storyId: v.id("stories"),
+    claimant: v.string(),
+    body: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("approved"),
+      v.literal("rejected"),
+    ),
+  })
+    .index("by_story_status", ["storyId", "status"])
+    .index("by_status", ["status"]),
 
   moderationResults: defineTable({
     storyId: v.id("stories"),
@@ -114,6 +128,7 @@ export default defineSchema({
       v.literal("empty_companies_deleted"),
       v.literal("companies_merged"),
       v.literal("company_alias_added"),
+      v.literal("company_reply_reviewed"),
     ),
     targetId: v.string(),
     reason: v.string(),

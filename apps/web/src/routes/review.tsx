@@ -24,6 +24,7 @@ export function ReviewPage() {
   const override = useMutation(api.moderation.override);
   const resolve = useMutation(api.reports.resolve);
   const erase = useMutation(api.stories.erase);
+  const reviewReply = useMutation(api.replies.review);
 
   async function signIn(event: React.FormEvent) {
     event.preventDefault();
@@ -71,6 +72,24 @@ export function ReviewPage() {
     } catch (err) {
       captureException(err, "story_erase_failed");
       toast.error(err instanceof Error ? err.message : "Could not delete.");
+    }
+  }
+
+  async function handleReplyVerdict(
+    replyId: string,
+    verdict: "approved" | "rejected",
+  ) {
+    try {
+      await reviewReply({
+        adminToken: token,
+        replyId: replyId as Id<"companyReplies">,
+        verdict,
+        reason: `Manual review: ${verdict}`,
+      });
+      toast.success(`Response ${verdict}.`);
+    } catch (err) {
+      captureException(err, "company_reply_review_failed", { verdict });
+      toast.error(err instanceof Error ? err.message : "Could not update.");
     }
   }
 
@@ -232,6 +251,44 @@ export function ReviewPage() {
                           }}
                         >
                           Keep story
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+
+              <Card className="h-fit border-border shadow-none">
+                <CardHeader className="border-b border-border">
+                  <CardTitle>Company responses ({queue.replies.length})</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4 pt-5">
+                  {queue.replies.length === 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      No responses awaiting review.
+                    </p>
+                  )}
+                  {queue.replies.map((reply) => (
+                    <div key={reply._id} className="border border-border p-4">
+                      <p className="text-xs font-bold tracking-widest uppercase">
+                        {reply.claimant}
+                      </p>
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {reply.body}
+                      </p>
+                      <div className="mt-4 flex gap-2">
+                        <Button
+                          size="xs"
+                          onClick={() => handleReplyVerdict(reply._id, "approved")}
+                        >
+                          Publish
+                        </Button>
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          onClick={() => handleReplyVerdict(reply._id, "rejected")}
+                        >
+                          Reject
                         </Button>
                       </div>
                     </div>

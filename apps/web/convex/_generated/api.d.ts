@@ -18,6 +18,7 @@ import type * as lib_stats from "../lib/stats.js";
 import type * as lib_validators from "../lib/validators.js";
 import type * as moderation from "../moderation.js";
 import type * as reactions from "../reactions.js";
+import type * as replies from "../replies.js";
 import type * as reports from "../reports.js";
 import type * as stats from "../stats.js";
 import type * as stories from "../stories.js";
@@ -41,6 +42,7 @@ declare const fullApi: ApiFromModules<{
   "lib/validators": typeof lib_validators;
   moderation: typeof moderation;
   reactions: typeof reactions;
+  replies: typeof replies;
   reports: typeof reports;
   stats: typeof stats;
   stories: typeof stories;

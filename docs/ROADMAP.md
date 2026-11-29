@@ -32,7 +32,9 @@ Backend complete: aliases, dedupe on submit, admin merge and backfill. Admin UI 
 - Two differently spelled submissions for the same employer resolve to one company.
 - Admin UI for merge is a follow-up item; CLI is acceptable for the first version.
 
-### 3. Right to reply — `[ ]`
+### 3. Right to reply — `[x]`
+
+Manual verification via the takedown flow: company submits a response on the story, admin verifies the requester is authorised, then publishes it. Domain email verification deferred — see note below.
 
 **Problem:** an anonymous allegation with no company response is structurally unfair and is the largest legal/reputational exposure.
 
@@ -42,7 +44,7 @@ Backend complete: aliases, dedupe on submit, admin merge and backfill. Admin UI 
 - Only responses from admin-verified company representatives are published.
 - Every response and resolution writes an audit entry.
 
-**Decision needed:** how does a company prove it is that company? Recommended for MVP: manual verification via existing takedown flow (domain email or authorised representative), not automated.
+**Decision made:** manual verification via the existing takedown flow. Domain email verification was considered and deferred: roughly 1–2 days of work plus an email provider, DNS/DKIM, a one-time-code flow, new secrets, tests and a privacy-policy update — and it introduces PII processing into a no-PII product. Revisit only if companies actually want to reply at volume.
 
 ### 4. Legal review — `[ ]` **BLOCKED — external**
 

@@ -110,10 +110,16 @@ export const pending = query({
       .withIndex("by_status", (q) => q.eq("status", "open"))
       .order("desc")
       .take(100);
+    const replies = await ctx.db
+      .query("companyReplies")
+      .withIndex("by_status", (q) => q.eq("status", "pending"))
+      .order("desc")
+      .take(100);
 
     return {
       stories: [...pendingStories, ...stories],
       reports,
+      replies,
     };
   },
 });
