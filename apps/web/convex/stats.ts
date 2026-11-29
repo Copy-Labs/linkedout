@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { assertAdminSession } from "./lib/auth";
 import {
   confidenceFor,
@@ -60,6 +60,31 @@ export const homeStats = query({
       companies: stats?.companies ?? 0,
       meToo: stats?.meToo ?? 0,
     };
+  },
+});
+
+export const history = query({
+  args: { companyId: v.id("companies") },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("companyScoreHistory")
+      .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
+      .order("desc")
+      .take(30);
+  },
+});
+
+/** Cron: keep only recent score snapshots. */
+export const pruneHistory = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
+    const stale = await ctx.db
+      .query("companyScoreHistory")
+      .withIndex("by_recorded", (q) => q.lt("recordedAt", cutoff))
+      .take(100);
+    for (const entry of stale) await ctx.db.delete(entry._id);
+    return stale.length;
   },
 });
 

@@ -13,6 +13,7 @@ function tone(index: number) {
 export function Scorecard({ companyId }: { companyId: Id<"companies"> }) {
   const scorecard = useQuery(api.stats.companyScorecard, { companyId });
   const tags = useQuery(api.tags.list);
+  const history = useQuery(api.stats.history, { companyId });
 
   if (!scorecard) {
     return <div className="h-48 animate-pulse border border-border bg-muted/30" />;
@@ -102,6 +103,29 @@ export function Scorecard({ companyId }: { companyId: Id<"companies"> }) {
               : "No reports yet."}
           </p>
         </div>
+
+        {history && history.length > 0 && (
+          <div className="flex flex-col gap-2 border-t border-border pt-5 text-xs">
+            <p className="font-semibold tracking-widest text-muted-foreground uppercase">
+              Signal history
+            </p>
+            <div className="flex h-12 items-end gap-1">
+              {[...history].reverse().map((entry) => (
+                <div
+                  key={entry._id}
+                  className="w-2 min-h-1 bg-primary/70"
+                  style={{ height: `${Math.max(4, entry.toxicityIndex)}%` }}
+                  title={`${entry.total} reports · index ${entry.toxicityIndex} · ${new Date(entry.recordedAt).toLocaleDateString()}`}
+                />
+              ))}
+            </div>
+            <p className="text-muted-foreground">
+              Latest change: {history[0].toxicityIndex}/100 on{" "}
+              {new Date(history[0].recordedAt).toLocaleDateString()} ·{" "}
+              {history[0].total} reports
+            </p>
+          </div>
+        )}
 
         {topTags.length > 0 && (
           <div className="flex flex-col gap-3 border-t border-border pt-5">

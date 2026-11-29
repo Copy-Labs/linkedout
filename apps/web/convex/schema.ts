@@ -116,6 +116,17 @@ export default defineSchema({
     lastReportAt: v.optional(v.number()),
   }).index("by_company", ["companyId"]),
 
+  companyScoreHistory: defineTable({
+    companyId: v.id("companies"),
+    total: v.number(),
+    toxicityIndex: v.number(),
+    factTotal: v.number(),
+    subjectiveTotal: v.number(),
+    recordedAt: v.number(),
+  })
+    .index("by_company", ["companyId"])
+    .index("by_recorded", ["recordedAt"]),
+
   platformStats: defineTable({
     key: v.string(),
     stories: v.number(),

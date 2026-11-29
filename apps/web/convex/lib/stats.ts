@@ -1,5 +1,9 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import {
+  hasEnoughReports,
+  scoreIndex,
+} from "./scoring";
 
 type StoryForStats = Pick<
   Doc<"stories">,
@@ -36,6 +40,29 @@ async function platformStatsId(ctx: MutationCtx): Promise<Id<"platformStats">> {
     stories: 0,
     companies: 0,
     meToo: 0,
+  });
+}
+
+async function recordSnapshot(
+  ctx: MutationCtx,
+  companyId: Id<"companies">,
+): Promise<void> {
+  const stats = await ctx.db
+    .query("companyStats")
+    .withIndex("by_company", (q) => q.eq("companyId", companyId))
+    .unique();
+  if (!stats) return;
+  const factTotal = stats.factTotal ?? 0;
+  const subjectiveTotal = stats.subjectiveTotal ?? 0;
+  await ctx.db.insert("companyScoreHistory", {
+    companyId,
+    total: stats.total,
+    toxicityIndex: hasEnoughReports(stats.total)
+      ? scoreIndex(factTotal, subjectiveTotal, stats.total)
+      : 0,
+    factTotal,
+    subjectiveTotal,
+    recordedAt: Date.now(),
   });
 }
 
@@ -94,6 +121,7 @@ export async function applyStatusChange(
       tagCounts,
       ...(delta > 0 ? { lastReportAt: Date.now() } : {}),
     });
+    await recordSnapshot(ctx, story.companyId);
   }
 
   const platformId = await platformStatsId(ctx);
